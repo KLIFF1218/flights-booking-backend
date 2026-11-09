@@ -1,9 +1,11 @@
 import type { ConfigService } from '@nestjs/config';
 
 export function getJwtAccessSecret(config: ConfigService): string {
-  return config.get<string>('JWT_ACCESS_SECRET') ?? config.getOrThrow<string>('JWT_SECRET');
-}
+  const value = config.get<string>('JWT_ACCESS_SECRET') || config.get<string>('JWT_SECRET');
 
-export function getJwtRefreshSecret(config: ConfigService): string {
-  return config.get<string>('JWT_REFRESH_SECRET') ?? config.getOrThrow<string>('JWT_SECRET');
+  if (!value) {
+    throw new Error('Missing JWT secret: set either "JWT_ACCESS_SECRET" or "JWT_SECRET"');
+  }
+
+  return value;
 }
