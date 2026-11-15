@@ -68,3 +68,5 @@ export const RATE_LIMIT_PRESETS = {
     keyPrefix: 'rl:webhook',
   },
 } as const satisfies Record<string, RateLimitOptions>;
+
+export type RateLimitPresetName = keyof typeof RATE_LIMIT_PRESETS;
