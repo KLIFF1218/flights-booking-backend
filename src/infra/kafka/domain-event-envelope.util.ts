@@ -83,7 +83,8 @@ export function parseDomainEventEnvelope(value: unknown): DomainEventEnvelope | 
     typeof candidate.aggregateId !== 'string' ||
     typeof candidate.occurredAt !== 'string' ||
     !candidate.payload ||
-    typeof candidate.payload !== 'object'
+    typeof candidate.payload !== 'object' ||
+    Array.isArray(candidate.payload)
   ) {
     return null;
   }
