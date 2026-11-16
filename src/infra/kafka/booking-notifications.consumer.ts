@@ -45,17 +45,29 @@ export class BookingNotificationsConsumer implements OnModuleInit, OnModuleDestr
 
       await this.consumer.run({
         eachMessage: async ({ topic, partition, message }) => {
-          const parsed = parseKafkaMessageJson(message.value?.toString());
-          if (parsed === null) {
-            this.logger.warn(
-              { topic, partition, offset: message.offset },
-              'Skipping invalid Kafka JSON payload for notifications',
-            );
-            return;
-          }
+          try {
+            const parsed = parseKafkaMessageJson(message.value?.toString());
+            if (parsed === null) {
+              this.logger.warn(
+                { topic, partition, offset: message.offset },
+                'Skipping invalid Kafka JSON payload for notifications',
+              );
+              return;
+            }
 
-          const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
-          await this.notifications.handleDomainEvent(envelope);
+            const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
+            await this.notifications.handleDomainEvent(envelope);
+          } catch (err: unknown) {
+            this.logger.error(
+              {
+                err: err instanceof Error ? err : String(err),
+                topic,
+                partition,
+                offset: message.offset,
+              },
+              'Failed to handle domain event notification',
+            );
+          }
         },
       });
     } catch (err: unknown) {
