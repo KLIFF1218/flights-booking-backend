@@ -43,29 +43,41 @@ export class BookingAuditConsumer implements OnModuleInit, OnModuleDestroy {
 
       await this.consumer.run({
         eachMessage: async ({ topic, partition, message }) => {
-          const parsed = parseKafkaMessageJson(message.value?.toString());
-          if (parsed === null) {
-            return;
-          }
+          try {
+            const parsed = parseKafkaMessageJson(message.value?.toString());
+            if (parsed === null) {
+              return;
+            }
 
-          const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
-          const result = await this.domainEvents.persistFromKafka({
-            envelope,
-            kafkaTopic: topic,
-            kafkaPartition: partition,
-            kafkaOffset: message.offset,
-          });
+            const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
+            const result = await this.domainEvents.persistFromKafka({
+              envelope,
+              kafkaTopic: topic,
+              kafkaPartition: partition,
+              kafkaOffset: message.offset,
+            });
 
-          if (result === 'created') {
-            this.logger.debug(
+            if (result === 'created') {
+              this.logger.debug(
+                {
+                  topic,
+                  partition,
+                  offset: message.offset,
+                  eventType: envelope.eventType,
+                  bookingId: resolveBookingIdFromEnvelope(envelope),
+                },
+                'Domain event persisted',
+              );
+            }
+          } catch (err: unknown) {
+            this.logger.error(
               {
+                err: err instanceof Error ? err : String(err),
                 topic,
                 partition,
                 offset: message.offset,
-                eventType: envelope.eventType,
-                bookingId: resolveBookingIdFromEnvelope(envelope),
               },
-              'Domain event persisted',
+              'Failed to process domain event',
             );
           }
         },
