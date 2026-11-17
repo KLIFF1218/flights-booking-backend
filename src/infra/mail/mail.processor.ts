@@ -60,6 +60,9 @@ export class MailProcessor extends WorkerHost {
 
         default: {
           this.logger.warn({ jobName: job.name }, 'Unknown mail job');
+          runSafely(() => {
+            this.metrics.recordEmailFailed(mailType, 'unknown_job');
+          });
           return;
         }
       }
