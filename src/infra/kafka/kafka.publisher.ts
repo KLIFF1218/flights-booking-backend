@@ -9,6 +9,7 @@ import { runSafely } from 'src/common/utils/safe-metrics.util';
 export class KafkaPublisher implements OnModuleInit, OnModuleDestroy {
   private kafka: Kafka;
   private producer: Producer;
+  private connected = false;
 
   constructor(
     private readonly config: ConfigService,
@@ -27,6 +28,7 @@ export class KafkaPublisher implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     try {
       await this.producer.connect();
+      this.connected = true;
       this.logger.log('Kafka producer connected');
     } catch (err: unknown) {
       this.logger.warn(
@@ -39,6 +41,7 @@ export class KafkaPublisher implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy() {
     try {
       await this.producer.disconnect();
+      this.connected = false;
       this.logger.log('Kafka producer disconnected');
     } catch (err: unknown) {
       this.logger.warn({ err }, 'Failed to disconnect Kafka producer');
@@ -46,6 +49,12 @@ export class KafkaPublisher implements OnModuleInit, OnModuleDestroy {
   }
 
   async publish(topic: string, message: unknown, key?: string) {
+    if (!this.connected) {
+      runSafely(() => this.metrics.recordKafkaPublish(topic, 'failure'));
+      this.logger.error({ topic, key }, 'Kafka producer is not connected');
+      throw new Error('Kafka producer is not connected');
+    }
+
     try {
       await this.producer.send({
         topic,
