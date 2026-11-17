@@ -27,6 +27,15 @@ export class BullmqShutdownService implements OnApplicationShutdown {
       }
     }
 
-    this.logger.log('BullMQ queues closed');
+    const failures = results.filter((r) => r.status === 'rejected').length;
+
+    if (failures === 0) {
+      this.logger.log('BullMQ queues closed');
+    } else {
+      this.logger.warn(
+        { failed: failures, total: results.length },
+        'BullMQ queues closed with errors',
+      );
+    }
   }
 }
