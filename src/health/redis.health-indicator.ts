@@ -21,8 +21,11 @@ export class RedisHealthIndicator {
       }
 
       return check.up();
-    } catch {
-      return check.down({ message: 'Redis ping failed' });
+    } catch (error) {
+      return check.down({
+        message: 'Redis ping failed',
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }
