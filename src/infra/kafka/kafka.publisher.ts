@@ -55,10 +55,18 @@ export class KafkaPublisher implements OnModuleInit, OnModuleDestroy {
       throw new Error('Kafka producer is not connected');
     }
 
+    const value = JSON.stringify(message);
+
+    if (value === undefined) {
+      runSafely(() => this.metrics.recordKafkaPublish(topic, 'failure'));
+      this.logger.error({ topic, key }, 'Kafka message is not JSON-serializable');
+      throw new Error('Kafka message is not JSON-serializable');
+    }
+
     try {
       await this.producer.send({
         topic,
-        messages: [{ key: key ?? undefined, value: JSON.stringify(message) }],
+        messages: [{ key: key ?? undefined, value }],
       });
       runSafely(() => this.metrics.recordKafkaPublish(topic, 'success'));
       this.logger.debug({ topic, key }, 'Kafka message published');
