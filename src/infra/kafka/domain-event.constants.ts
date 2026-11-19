@@ -24,8 +24,19 @@ export function isKafkaDomainTopic(topic: string): topic is KafkaDomainTopic {
 export function parseKafkaDomainTopics(raw: string | undefined): KafkaDomainTopic[] {
   const source = raw?.trim() || DEFAULT_KAFKA_DOMAIN_TOPICS;
 
-  return source
+  const topics = source
     .split(',')
     .map((topic) => topic.trim())
-    .filter((topic): topic is KafkaDomainTopic => isKafkaDomainTopic(topic));
+    .filter(Boolean);
+
+  const invalid = topics.filter((topic) => !isKafkaDomainTopic(topic));
+
+  if (invalid.length > 0) {
+    throw new Error(
+      `Unknown Kafka domain topic(s): ${invalid.join(', ')}. ` +
+        `Allowed topics: ${KAFKA_DOMAIN_TOPICS.join(', ')}`,
+    );
+  }
+
+  return topics as KafkaDomainTopic[];
 }
