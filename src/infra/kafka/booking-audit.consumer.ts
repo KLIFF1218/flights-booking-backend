@@ -27,6 +27,20 @@ export class BookingAuditConsumer implements OnModuleInit, OnModuleDestroy {
       logLevel: logLevel.NOTHING,
     });
     this.consumer = this.kafka.consumer({ groupId: this.groupId });
+
+    this.consumer.on(this.consumer.events.CRASH, ({ payload }) => {
+      this.logger.error(
+        {
+          err: payload.error instanceof Error ? payload.error : String(payload.error),
+          groupId: this.groupId,
+        },
+        'Kafka audit consumer crashed',
+      );
+    });
+
+    this.consumer.on(this.consumer.events.DISCONNECT, ({ payload }) => {
+      this.logger.warn({ groupId: this.groupId, payload }, 'Kafka audit consumer disconnected');
+    });
   }
 
   async onModuleInit() {
