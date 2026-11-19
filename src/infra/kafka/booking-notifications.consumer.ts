@@ -29,6 +29,23 @@ export class BookingNotificationsConsumer implements OnModuleInit, OnModuleDestr
       logLevel: logLevel.NOTHING,
     });
     this.consumer = this.kafka.consumer({ groupId: this.groupId });
+
+    this.consumer.on(this.consumer.events.CRASH, ({ payload }) => {
+      this.logger.error(
+        {
+          err: payload.error instanceof Error ? payload.error : String(payload.error),
+          groupId: this.groupId,
+        },
+        'Kafka notifications consumer crashed',
+      );
+    });
+
+    this.consumer.on(this.consumer.events.DISCONNECT, ({ payload }) => {
+      this.logger.warn(
+        { groupId: this.groupId, payload },
+        'Kafka notifications consumer disconnected',
+      );
+    });
   }
 
   async onModuleInit() {
