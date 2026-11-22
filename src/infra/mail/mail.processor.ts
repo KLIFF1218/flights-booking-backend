@@ -46,6 +46,22 @@ export class MailProcessor extends WorkerHost {
 
     const { email, bookingId, tickets } = job.data;
 
+    if (!email || !bookingId) {
+      runSafely(() => {
+        this.metrics.recordEmailFailed(mailType, 'invalid_job_data');
+      });
+      this.logger.error(
+        {
+          jobId: job.id,
+          jobName: job.name,
+          hasEmail: Boolean(email),
+          hasBookingId: Boolean(bookingId),
+        },
+        'Mail job has invalid data',
+      );
+      throw new Error(`Mail job ${job.id ?? job.name} is missing email or bookingId`);
+    }
+
     try {
       switch (job.name) {
         case 'send-booking-success': {
