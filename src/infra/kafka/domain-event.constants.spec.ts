@@ -12,10 +12,16 @@ describe('domain-event.constants', () => {
   });
 
   it('parses comma-separated topic list from env string', () => {
-    expect(parseKafkaDomainTopics('booking.paid, payment.failed ,invalid')).toEqual([
+    expect(parseKafkaDomainTopics('booking.paid, payment.failed ')).toEqual([
       'booking.paid',
       'payment.failed',
     ]);
+  });
+
+  it('rejects unknown topics', () => {
+    expect(() => parseKafkaDomainTopics('booking.paid, invalid')).toThrow(
+      /Unknown Kafka domain topic\(s\): invalid/,
+    );
   });
 
   it('falls back to default topic list when env is blank', () => {
