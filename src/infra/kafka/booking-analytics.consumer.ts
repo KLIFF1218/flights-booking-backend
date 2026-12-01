@@ -42,23 +42,35 @@ export class BookingAnalyticsConsumer implements OnModuleInit, OnModuleDestroy {
 
       await this.consumer.run({
         eachMessage: async ({ topic, partition, message }) => {
-          const parsed = parseKafkaMessageJson(message.value?.toString());
-          if (parsed === null) {
-            return;
-          }
+          try {
+            const parsed = parseKafkaMessageJson(message.value?.toString());
+            if (parsed === null) {
+              return;
+            }
 
-          const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
-          const result = await this.analytics.applyDomainEvent(envelope);
+            const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
+            const result = await this.analytics.applyDomainEvent(envelope);
 
-          if (result === 'applied') {
-            this.logger.debug(
+            if (result === 'applied') {
+              this.logger.debug(
+                {
+                  topic,
+                  partition,
+                  offset: message.offset,
+                  eventType: envelope.eventType,
+                },
+                'Analytics projection updated',
+              );
+            }
+          } catch (err: unknown) {
+            this.logger.error(
               {
+                err: err instanceof Error ? err : String(err),
                 topic,
                 partition,
                 offset: message.offset,
-                eventType: envelope.eventType,
               },
-              'Analytics projection updated',
+              'Failed to apply domain event to analytics',
             );
           }
         },

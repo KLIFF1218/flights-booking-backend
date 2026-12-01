@@ -68,6 +68,7 @@ export class SessionsService {
         id: sessionId,
         userId,
         revokedAt: null,
+        expiresAt: { gt: new Date() },
       },
       select: { id: true },
     });

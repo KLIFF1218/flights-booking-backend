@@ -4,35 +4,40 @@ import type { YookassaModuleOptions } from 'nestjs-yookassa';
 const YOOKASSA_BOOTSTRAP_SHOP_ID = 'disabled';
 const YOOKASSA_BOOTSTRAP_API_KEY = 'disabled';
 
+type Credentials = { shopId: string; apiKey: string };
+
 function readCredential(configService: ConfigService, key: string): string | undefined {
   return configService.get<string>(key)?.trim() || undefined;
 }
 
-export function isYookassaConfigured(configService: ConfigService): boolean {
+function readCredentials(configService: ConfigService): Credentials | undefined {
   const shopId = readCredential(configService, 'YOOKASSA_SHOP_ID');
   const apiKey = readCredential(configService, 'YOOKASSA_API_KEY');
 
   if (!shopId || !apiKey) {
-    return false;
+    return undefined;
   }
 
   if (shopId.startsWith('YOUR_') || apiKey.startsWith('YOUR_')) {
-    return false;
+    return undefined;
   }
 
   if (shopId === YOOKASSA_BOOTSTRAP_SHOP_ID || apiKey === YOOKASSA_BOOTSTRAP_API_KEY) {
-    return false;
+    return undefined;
   }
 
-  return true;
+  return { shopId, apiKey };
+}
+
+export function isYookassaConfigured(configService: ConfigService): boolean {
+  return readCredentials(configService) !== undefined;
 }
 
 export const getYookassaConfig = (configService: ConfigService): YookassaModuleOptions => {
-  if (isYookassaConfigured(configService)) {
-    return {
-      shopId: readCredential(configService, 'YOOKASSA_SHOP_ID')!,
-      apiKey: readCredential(configService, 'YOOKASSA_API_KEY')!,
-    };
+  const credentials = readCredentials(configService);
+
+  if (credentials) {
+    return credentials;
   }
 
   return {

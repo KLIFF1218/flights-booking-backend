@@ -23,7 +23,10 @@ export function normalizeDomainEventEnvelope(
     return envelope;
   }
 
-  const payload = parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  const payload =
+    parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
 
   const bookingId = typeof payload.bookingId === 'string' ? payload.bookingId : '';
   const occurredAt =

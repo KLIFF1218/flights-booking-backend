@@ -25,6 +25,13 @@ export class DomainEventsService {
     const idempotencyKey = `${input.kafkaTopic}:${input.kafkaPartition}:${input.kafkaOffset}`;
     const bookingId = resolveBookingIdFromEnvelope(input.envelope);
 
+    const occurredAt = new Date(input.envelope.occurredAt);
+    if (Number.isNaN(occurredAt.getTime())) {
+      throw new Error(
+        `Invalid occurredAt in domain event ${input.envelope.eventId}: ${input.envelope.occurredAt}`,
+      );
+    }
+
     try {
       await this.prisma.domainEvent.create({
         data: {
@@ -34,7 +41,7 @@ export class DomainEventsService {
           aggregateId: input.envelope.aggregateId,
           bookingId,
           payload: input.envelope.payload as Prisma.InputJsonValue,
-          occurredAt: new Date(input.envelope.occurredAt),
+          occurredAt,
           idempotencyKey,
           kafkaTopic: input.kafkaTopic,
           kafkaPartition: input.kafkaPartition,

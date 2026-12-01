@@ -13,6 +13,14 @@ export const Authorized = createParamDecorator(
       throw new UnauthorizedException('User is not authorized');
     }
 
-    return data ? user[data] : user;
+    if (data === undefined) {
+      return user;
+    }
+
+    if (!(data in user)) {
+      throw new Error(`Authorized: unknown user field "${String(data)}"`);
+    }
+
+    return user[data];
   },
 );

@@ -19,7 +19,7 @@ export class CsrfService {
     res.cookie(CSRF_COOKIE_NAME, token, {
       httpOnly: false,
       secure: !IS_DEV_NODE,
-      sameSite: 'lax',
+      sameSite: 'strict',
       path: '/',
       ...(IS_DEV_NODE ? {} : { domain: this.cookieDomain }),
     });

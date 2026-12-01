@@ -22,7 +22,9 @@ type OutboxMessageLike = {
 
 export function buildDomainEventEnvelope(msg: OutboxMessageLike): DomainEventEnvelope {
   const payload =
-    msg.payload && typeof msg.payload === 'object' ? (msg.payload as Record<string, unknown>) : {};
+    msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload)
+      ? (msg.payload as Record<string, unknown>)
+      : {};
 
   const occurredAt =
     typeof payload.occurredAt === 'string'
@@ -45,7 +47,7 @@ export function buildDomainEventEnvelope(msg: OutboxMessageLike): DomainEventEnv
 
 export function resolveDomainEventPartitionKey(msg: OutboxMessageLike): string | undefined {
   const payload =
-    msg.payload && typeof msg.payload === 'object'
+    msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload)
       ? (msg.payload as Record<string, unknown>)
       : undefined;
 
@@ -83,7 +85,8 @@ export function parseDomainEventEnvelope(value: unknown): DomainEventEnvelope | 
     typeof candidate.aggregateId !== 'string' ||
     typeof candidate.occurredAt !== 'string' ||
     !candidate.payload ||
-    typeof candidate.payload !== 'object'
+    typeof candidate.payload !== 'object' ||
+    Array.isArray(candidate.payload)
   ) {
     return null;
   }

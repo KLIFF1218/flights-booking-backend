@@ -20,8 +20,11 @@ export class RabbitmqHealthIndicator {
       }
 
       return check.up();
-    } catch {
-      return check.down({ message: 'RabbitMQ ping failed' });
+    } catch (error) {
+      return check.down({
+        message: 'RabbitMQ ping failed',
+        error: error instanceof Error ? error.message : String(error),
+      });
     }
   }
 }

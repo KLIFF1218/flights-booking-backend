@@ -27,6 +27,20 @@ export class BookingAuditConsumer implements OnModuleInit, OnModuleDestroy {
       logLevel: logLevel.NOTHING,
     });
     this.consumer = this.kafka.consumer({ groupId: this.groupId });
+
+    this.consumer.on(this.consumer.events.CRASH, ({ payload }) => {
+      this.logger.error(
+        {
+          err: payload.error instanceof Error ? payload.error : String(payload.error),
+          groupId: this.groupId,
+        },
+        'Kafka audit consumer crashed',
+      );
+    });
+
+    this.consumer.on(this.consumer.events.DISCONNECT, ({ payload }) => {
+      this.logger.warn({ groupId: this.groupId, payload }, 'Kafka audit consumer disconnected');
+    });
   }
 
   async onModuleInit() {
@@ -43,29 +57,41 @@ export class BookingAuditConsumer implements OnModuleInit, OnModuleDestroy {
 
       await this.consumer.run({
         eachMessage: async ({ topic, partition, message }) => {
-          const parsed = parseKafkaMessageJson(message.value?.toString());
-          if (parsed === null) {
-            return;
-          }
+          try {
+            const parsed = parseKafkaMessageJson(message.value?.toString());
+            if (parsed === null) {
+              return;
+            }
 
-          const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
-          const result = await this.domainEvents.persistFromKafka({
-            envelope,
-            kafkaTopic: topic,
-            kafkaPartition: partition,
-            kafkaOffset: message.offset,
-          });
+            const envelope = normalizeDomainEventEnvelope(topic, parsed, message.offset);
+            const result = await this.domainEvents.persistFromKafka({
+              envelope,
+              kafkaTopic: topic,
+              kafkaPartition: partition,
+              kafkaOffset: message.offset,
+            });
 
-          if (result === 'created') {
-            this.logger.debug(
+            if (result === 'created') {
+              this.logger.debug(
+                {
+                  topic,
+                  partition,
+                  offset: message.offset,
+                  eventType: envelope.eventType,
+                  bookingId: resolveBookingIdFromEnvelope(envelope),
+                },
+                'Domain event persisted',
+              );
+            }
+          } catch (err: unknown) {
+            this.logger.error(
               {
+                err: err instanceof Error ? err : String(err),
                 topic,
                 partition,
                 offset: message.offset,
-                eventType: envelope.eventType,
-                bookingId: resolveBookingIdFromEnvelope(envelope),
               },
-              'Domain event persisted',
+              'Failed to process domain event',
             );
           }
         },
